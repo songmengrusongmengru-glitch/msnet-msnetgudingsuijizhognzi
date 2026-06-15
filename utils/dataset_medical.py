@@ -12,12 +12,13 @@ import random
 ########################### Data Augmentation ###########################
 class Normalize(object):
     def __init__(self, mean, std):
-        self.mean = mean 
-        self.std  = std
-    
+        self.mean = mean.astype(np.float32)
+        self.std  = std.astype(np.float32)
+
     def __call__(self, image, mask):
-        image = (image - self.mean)/self.std
-        mask /= 255
+        image = (image - self.mean) / self.std
+        image = image.astype(np.float32)
+        mask = (mask / 255).astype(np.float32)
         return image, mask
 
 class RandomCrop(object):
@@ -78,8 +79,8 @@ class ToTensor(object):
 class Config(object):
     def __init__(self, **kwargs):
         self.kwargs = kwargs
-        self.mean   = np.array([[[124.55, 118.90, 102.94]]])
-        self.std    = np.array([[[ 56.77,  55.97,  57.50]]])
+        self.mean   = np.array([[[124.55, 118.90, 102.94]]], dtype=np.float32)
+        self.std    = np.array([[[ 56.77,  55.97,  57.50]]], dtype=np.float32)
         print('\nParameters...')
         for k, v in self.kwargs.items():
             print('%-10s: %s'%(k, v))
@@ -138,8 +139,8 @@ class Data(Dataset):
         for i in range(len(batch)):
             image[i] = cv2.resize(image[i], dsize=(size, size), interpolation=cv2.INTER_LINEAR)
             mask[i]  = cv2.resize(mask[i],  dsize=(size, size), interpolation=cv2.INTER_LINEAR)
-        image = torch.from_numpy(np.stack(image, axis=0)).permute(0, 3, 1, 2)
-        mask = torch.from_numpy(np.stack(mask, axis=0)).unsqueeze(1)
+        image = torch.from_numpy(np.stack(image, axis=0)).permute(0, 3, 1, 2).float()
+        mask = torch.from_numpy(np.stack(mask, axis=0)).unsqueeze(1).float()
         return image, mask
 
     def __len__(self):

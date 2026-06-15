@@ -102,8 +102,8 @@ class ValDataset(Dataset):
         self.mask_root = mask_root
         self.images = [os.path.splitext(f)[0]
                        for f in os.listdir(mask_root) if f.endswith('.png')]
-        self.mean = np.array([[[124.55, 118.90, 102.94]]])
-        self.std  = np.array([[[ 56.77,  55.97,  57.50]]])
+        self.mean = np.array([[[124.55, 118.90, 102.94]]], dtype=np.float32)
+        self.std  = np.array([[[ 56.77,  55.97,  57.50]]], dtype=np.float32)
 
     def __len__(self):
         return len(self.images)
@@ -113,8 +113,8 @@ class ValDataset(Dataset):
         name = self.images[idx]
         image = cv2.imread(os.path.join(self.image_root, name + '.png'))[:,:,::-1].astype(np.float32)
         mask  = cv2.imread(os.path.join(self.mask_root, name + '.png'), 0).astype(np.float32)
-        image = (image - self.mean) / self.std
-        mask  = mask / 255.0
+        image = ((image - self.mean) / self.std).astype(np.float32)
+        mask  = (mask / 255.0).astype(np.float32)
         image = cv2.resize(image, dsize=(352, 352), interpolation=cv2.INTER_LINEAR)
         mask  = cv2.resize(mask,  dsize=(352, 352), interpolation=cv2.INTER_LINEAR)
         image = torch.from_numpy(image).permute(2, 0, 1).float()
