@@ -168,18 +168,48 @@ class cal_iou(object):
     def show(self):
         return np.mean(self.prediction)
 
-    # smooth = 1e-5
-    #
-    # if torch.is_tensor(output):
-    #     output = torch.sigmoid(output).data.cpu().numpy()
-    # if torch.is_tensor(target):
-    #     target = target.data.cpu().numpy()
-    # output_ = output > 0.5
-    # target_ = target > 0.5
-    # intersection = (output_ & target_).sum()
-    # union = (output_ | target_).sum()
 
-    # return (intersection + smooth) / (union + smooth)
+class cal_precision(object):
+    # Precision
+    def __init__(self):
+        self.prediction = []
+
+    def update(self, pred, gt):
+        score = self.cal(pred, gt)
+        self.prediction.append(score)
+
+    def cal(self, y_pred, y_true):
+        smooth = 1e-5
+        y_pred_binary = y_pred > 0.5
+        y_true_binary = y_true > 0.5
+        tp = (y_pred_binary & y_true_binary).sum()
+        fp = (y_pred_binary & ~y_true_binary).sum()
+        return (tp + smooth) / (tp + fp + smooth)
+
+    def show(self):
+        return np.mean(self.prediction)
+
+
+class cal_recall(object):
+    # Recall
+    def __init__(self):
+        self.prediction = []
+
+    def update(self, pred, gt):
+        score = self.cal(pred, gt)
+        self.prediction.append(score)
+
+    def cal(self, y_pred, y_true):
+        smooth = 1e-5
+        y_pred_binary = y_pred > 0.5
+        y_true_binary = y_true > 0.5
+        tp = (y_pred_binary & y_true_binary).sum()
+        fn = (~y_pred_binary & y_true_binary).sum()
+        return (tp + smooth) / (tp + fn + smooth)
+
+    def show(self):
+        return np.mean(self.prediction)
+
 
 class cal_sm(object):
     # Structure-measure: A new way to evaluate foreground maps (ICCV 2017)

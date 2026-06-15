@@ -1,10 +1,13 @@
 # coding: utf-8
 import os
-CVC_300_root_test ='/home/asus/Datasets/binary_segmentation/2D_medical/polyp/TestDataset/TestDataset/CVC-300'
-CVC_ClinicDB_root_test ='/home/asus/Datasets/binary_segmentation/2D_medical/polyp/TestDataset/TestDataset/CVC-ClinicDB'
-CVC_ColonDB_root_test ='/home/asus/Datasets/binary_segmentation/2D_medical/polyp/TestDataset/TestDataset/CVC-ColonDB'
-ETIS_LaribPolypDB_root_test ='/home/asus/Datasets/binary_segmentation/2D_medical/polyp/TestDataset/TestDataset/ETIS-LaribPolypDB'
-Kvasir_root_test ='/home/asus/Datasets/binary_segmentation/2D_medical/polyp/TestDataset/TestDataset/Kvasir'
+# Mural segmentation test dataset
+MURAL_TEST_ROOT = '/data/home/tg100043/baseline/MSNet-M2SNet/data/test'
+
+CVC_300_root_test = MURAL_TEST_ROOT
+CVC_ClinicDB_root_test = MURAL_TEST_ROOT
+CVC_ColonDB_root_test = MURAL_TEST_ROOT
+ETIS_LaribPolypDB_root_test = MURAL_TEST_ROOT
+Kvasir_root_test = MURAL_TEST_ROOT
 
 CVC_300 = os.path.join(CVC_300_root_test)
 CVC_ClinicDB = os.path.join(CVC_ClinicDB_root_test)

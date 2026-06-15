@@ -77,22 +77,22 @@ class MSNet(nn.Module):
         x3_dem_1 = self.x3_dem_1(x3)
         x2_dem_1 = self.x2_dem_1(x2)
 
-        x5_4 = self.x5_x4(abs(F.upsample(x5_dem_1,size=x4.size()[2:], mode='bilinear')-x4_dem_1))
-        x4_3 = self.x4_x3(abs(F.upsample(x4_dem_1,size=x3.size()[2:], mode='bilinear')-x3_dem_1))
-        x3_2 = self.x3_x2(abs(F.upsample(x3_dem_1,size=x2.size()[2:], mode='bilinear')-x2_dem_1))
-        x2_1 = self.x2_x1(abs(F.upsample(x2_dem_1,size=x1.size()[2:], mode='bilinear')-x1))
+        x5_4 = self.x5_x4(abs(F.interpolate(x5_dem_1,size=x4.size()[2:], mode='bilinear')-x4_dem_1))
+        x4_3 = self.x4_x3(abs(F.interpolate(x4_dem_1,size=x3.size()[2:], mode='bilinear')-x3_dem_1))
+        x3_2 = self.x3_x2(abs(F.interpolate(x3_dem_1,size=x2.size()[2:], mode='bilinear')-x2_dem_1))
+        x2_1 = self.x2_x1(abs(F.interpolate(x2_dem_1,size=x1.size()[2:], mode='bilinear')-x1))
 
 
-        x5_4_3 = self.x5_x4_x3(abs(F.upsample(x5_4, size=x4_3.size()[2:], mode='bilinear') - x4_3))
-        x4_3_2 = self.x4_x3_x2(abs(F.upsample(x4_3, size=x3_2.size()[2:], mode='bilinear') - x3_2))
-        x3_2_1 = self.x3_x2_x1(abs(F.upsample(x3_2, size=x2_1.size()[2:], mode='bilinear') - x2_1))
+        x5_4_3 = self.x5_x4_x3(abs(F.interpolate(x5_4, size=x4_3.size()[2:], mode='bilinear') - x4_3))
+        x4_3_2 = self.x4_x3_x2(abs(F.interpolate(x4_3, size=x3_2.size()[2:], mode='bilinear') - x3_2))
+        x3_2_1 = self.x3_x2_x1(abs(F.interpolate(x3_2, size=x2_1.size()[2:], mode='bilinear') - x2_1))
 
 
-        x5_4_3_2 = self.x5_x4_x3_x2(abs(F.upsample(x5_4_3, size=x4_3_2.size()[2:], mode='bilinear') - x4_3_2))
-        x4_3_2_1 = self.x4_x3_x2_x1(abs(F.upsample(x4_3_2, size=x3_2_1.size()[2:], mode='bilinear') - x3_2_1))
+        x5_4_3_2 = self.x5_x4_x3_x2(abs(F.interpolate(x5_4_3, size=x4_3_2.size()[2:], mode='bilinear') - x4_3_2))
+        x4_3_2_1 = self.x4_x3_x2_x1(abs(F.interpolate(x4_3_2, size=x3_2_1.size()[2:], mode='bilinear') - x3_2_1))
 
         x5_dem_4 = self.x5_dem_4(x5_4_3_2)
-        x5_4_3_2_1 = self.x5_x4_x3_x2_x1(abs(F.upsample(x5_dem_4, size=x4_3_2_1.size()[2:], mode='bilinear') - x4_3_2_1))
+        x5_4_3_2_1 = self.x5_x4_x3_x2_x1(abs(F.interpolate(x5_dem_4, size=x4_3_2_1.size()[2:], mode='bilinear') - x4_3_2_1))
 
         level4 = x5_4
         level3 = self.level3(x4_3 + x5_4_3)
@@ -100,12 +100,12 @@ class MSNet(nn.Module):
         level1 = self.level1(x2_1 + x3_2_1 + x4_3_2_1 + x5_4_3_2_1)
 
         x5_dem_5 = self.x5_dem_5(x5)
-        output4 = self.output4(F.upsample(x5_dem_5,size=level4.size()[2:], mode='bilinear') + level4)
-        output3 = self.output3(F.upsample(output4,size=level3.size()[2:], mode='bilinear') + level3)
-        output2 = self.output2(F.upsample(output3,size=level2.size()[2:], mode='bilinear') + level2)
-        output1 = self.output1(F.upsample(output2,size=level1.size()[2:], mode='bilinear') + level1)
+        output4 = self.output4(F.interpolate(x5_dem_5,size=level4.size()[2:], mode='bilinear') + level4)
+        output3 = self.output3(F.interpolate(output4,size=level3.size()[2:], mode='bilinear') + level3)
+        output2 = self.output2(F.interpolate(output3,size=level2.size()[2:], mode='bilinear') + level2)
+        output1 = self.output1(F.interpolate(output2,size=level1.size()[2:], mode='bilinear') + level1)
 
-        output = F.upsample(output1, size=input.size()[2:], mode='bilinear')
+        output = F.interpolate(output1, size=input.size()[2:], mode='bilinear')
         if self.training:
             return output
         return output
@@ -172,7 +172,7 @@ class M2SNet(nn.Module):
         x3_dem_1 = self.x3_dem_1(x3)
         x2_dem_1 = self.x2_dem_1(x2)
 
-        x5_dem_1_up = F.upsample(x5_dem_1, size=x4.size()[2:], mode='bilinear')
+        x5_dem_1_up = F.interpolate(x5_dem_1, size=x4.size()[2:], mode='bilinear')
         x5_dem_1_up_map1 = self.conv_3(x5_dem_1_up)
         x4_dem_1_map1 = self.conv_3(x4_dem_1)
         x5_dem_1_up_map2 = self.conv_5(x5_dem_1_up)
@@ -181,7 +181,7 @@ class M2SNet(nn.Module):
             abs(x5_dem_1_up - x4_dem_1)+abs(x5_dem_1_up_map1-x4_dem_1_map1)+abs(x5_dem_1_up_map2-x4_dem_1_map2))
 
 
-        x4_dem_1_up = F.upsample(x4_dem_1, size=x3.size()[2:], mode='bilinear')
+        x4_dem_1_up = F.interpolate(x4_dem_1, size=x3.size()[2:], mode='bilinear')
         x4_dem_1_up_map1 = self.conv_3(x4_dem_1_up)
         x3_dem_1_map1 = self.conv_3(x3_dem_1)
         x4_dem_1_up_map2 = self.conv_5(x4_dem_1_up)
@@ -190,7 +190,7 @@ class M2SNet(nn.Module):
             abs(x4_dem_1_up - x3_dem_1)+abs(x4_dem_1_up_map1-x3_dem_1_map1)+abs(x4_dem_1_up_map2-x3_dem_1_map2) )
 
 
-        x3_dem_1_up = F.upsample(x3_dem_1, size=x2.size()[2:], mode='bilinear')
+        x3_dem_1_up = F.interpolate(x3_dem_1, size=x2.size()[2:], mode='bilinear')
         x3_dem_1_up_map1 = self.conv_3(x3_dem_1_up)
         x2_dem_1_map1 = self.conv_3(x2_dem_1)
         x3_dem_1_up_map2 = self.conv_5(x3_dem_1_up)
@@ -199,7 +199,7 @@ class M2SNet(nn.Module):
             abs(x3_dem_1_up - x2_dem_1)+abs(x3_dem_1_up_map1-x2_dem_1_map1)+abs(x3_dem_1_up_map2-x2_dem_1_map2) )
 
 
-        x2_dem_1_up = F.upsample(x2_dem_1, size=x1.size()[2:], mode='bilinear')
+        x2_dem_1_up = F.interpolate(x2_dem_1, size=x1.size()[2:], mode='bilinear')
         x2_dem_1_up_map1 = self.conv_3(x2_dem_1_up)
         x1_map1 = self.conv_3(x1)
         x2_dem_1_up_map2 = self.conv_5(x2_dem_1_up)
@@ -207,7 +207,7 @@ class M2SNet(nn.Module):
         x2_1 = self.x2_x1(abs(x2_dem_1_up - x1)+abs(x2_dem_1_up_map1-x1_map1)+abs(x2_dem_1_up_map2-x1_map2) )
 
 
-        x5_4_up = F.upsample(x5_4, size=x4_3.size()[2:], mode='bilinear')
+        x5_4_up = F.interpolate(x5_4, size=x4_3.size()[2:], mode='bilinear')
         x5_4_up_map1 = self.conv_3(x5_4_up)
         x4_3_map1 = self.conv_3(x4_3)
         x5_4_up_map2 = self.conv_5(x5_4_up)
@@ -215,7 +215,7 @@ class M2SNet(nn.Module):
         x5_4_3 = self.x5_x4_x3(abs(x5_4_up - x4_3) +abs(x5_4_up_map1-x4_3_map1)+abs(x5_4_up_map2-x4_3_map2))
 
 
-        x4_3_up = F.upsample(x4_3, size=x3_2.size()[2:], mode='bilinear')
+        x4_3_up = F.interpolate(x4_3, size=x3_2.size()[2:], mode='bilinear')
         x4_3_up_map1 = self.conv_3(x4_3_up)
         x3_2_map1 = self.conv_3(x3_2)
         x4_3_up_map2 = self.conv_5(x4_3_up)
@@ -223,7 +223,7 @@ class M2SNet(nn.Module):
         x4_3_2 = self.x4_x3_x2(abs(x4_3_up - x3_2)+abs(x4_3_up_map1-x3_2_map1)+abs(x4_3_up_map2-x3_2_map2) )
 
 
-        x3_2_up = F.upsample(x3_2, size=x2_1.size()[2:], mode='bilinear')
+        x3_2_up = F.interpolate(x3_2, size=x2_1.size()[2:], mode='bilinear')
         x3_2_up_map1 = self.conv_3(x3_2_up)
         x2_1_map1 = self.conv_3(x2_1)
         x3_2_up_map2 = self.conv_5(x3_2_up)
@@ -231,7 +231,7 @@ class M2SNet(nn.Module):
         x3_2_1 = self.x3_x2_x1(abs(x3_2_up - x2_1)+abs(x3_2_up_map1-x2_1_map1)+abs(x3_2_up_map2-x2_1_map2) )
 
 
-        x5_4_3_up = F.upsample(x5_4_3, size=x4_3_2.size()[2:], mode='bilinear')
+        x5_4_3_up = F.interpolate(x5_4_3, size=x4_3_2.size()[2:], mode='bilinear')
         x5_4_3_up_map1 = self.conv_3(x5_4_3_up)
         x4_3_2_map1 = self.conv_3(x4_3_2)
         x5_4_3_up_map2 = self.conv_5(x5_4_3_up)
@@ -240,7 +240,7 @@ class M2SNet(nn.Module):
             abs(x5_4_3_up - x4_3_2)+abs(x5_4_3_up_map1-x4_3_2_map1)+abs(x5_4_3_up_map2-x4_3_2_map2) )
 
 
-        x4_3_2_up = F.upsample(x4_3_2, size=x3_2_1.size()[2:], mode='bilinear')
+        x4_3_2_up = F.interpolate(x4_3_2, size=x3_2_1.size()[2:], mode='bilinear')
         x4_3_2_up_map1 = self.conv_3(x4_3_2_up)
         x3_2_1_map1 = self.conv_3(x3_2_1)
         x4_3_2_up_map2 = self.conv_5(x4_3_2_up)
@@ -250,7 +250,7 @@ class M2SNet(nn.Module):
 
 
         x5_dem_4 = self.x5_dem_4(x5_4_3_2)
-        x5_dem_4_up = F.upsample(x5_dem_4, size=x4_3_2_1.size()[2:], mode='bilinear')
+        x5_dem_4_up = F.interpolate(x5_dem_4, size=x4_3_2_1.size()[2:], mode='bilinear')
         x5_dem_4_up_map1 = self.conv_3(x5_dem_4_up)
         x4_3_2_1_map1 = self.conv_3(x4_3_2_1)
         x5_dem_4_up_map2 = self.conv_5(x5_dem_4_up)
@@ -264,11 +264,11 @@ class M2SNet(nn.Module):
         level1 = self.level1(x2_1 + x3_2_1 + x4_3_2_1 + x5_4_3_2_1)
 
         x5_dem_5 = self.x5_dem_5(x5)
-        output4 = self.output4(F.upsample(x5_dem_5,size=level4.size()[2:], mode='bilinear') + level4)
-        output3 = self.output3(F.upsample(output4,size=level3.size()[2:], mode='bilinear') + level3)
-        output2 = self.output2(F.upsample(output3,size=level2.size()[2:], mode='bilinear') + level2)
-        output1 = self.output1(F.upsample(output2,size=level1.size()[2:], mode='bilinear') + level1)
-        output = F.upsample(output1, size=input.size()[2:], mode='bilinear')
+        output4 = self.output4(F.interpolate(x5_dem_5,size=level4.size()[2:], mode='bilinear') + level4)
+        output3 = self.output3(F.interpolate(output4,size=level3.size()[2:], mode='bilinear') + level3)
+        output2 = self.output2(F.interpolate(output3,size=level2.size()[2:], mode='bilinear') + level2)
+        output1 = self.output1(F.interpolate(output2,size=level1.size()[2:], mode='bilinear') + level1)
+        output = F.interpolate(output1, size=input.size()[2:], mode='bilinear')
         if self.training:
             return output
         return output
@@ -277,11 +277,18 @@ class M2SNet(nn.Module):
 class LossNet(torch.nn.Module):
     def __init__(self, resize=True):
         super(LossNet, self).__init__()
+        # Load VGG16 from local weights (avoid network download on compute nodes)
+        import os as _os
+        _vgg_path = _os.path.join(
+            _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
+            'quanzhong', 'vgg16-397923af.pth')
+        _vgg = torchvision.models.vgg16(weights=None)
+        _vgg.load_state_dict(torch.load(_vgg_path, map_location='cpu'))
         blocks = []
-        blocks.append(torchvision.models.vgg16(pretrained=True).features[:4].eval())
-        blocks.append(torchvision.models.vgg16(pretrained=True).features[4:9].eval())
-        blocks.append(torchvision.models.vgg16(pretrained=True).features[9:16].eval())
-        blocks.append(torchvision.models.vgg16(pretrained=True).features[16:23].eval())
+        blocks.append(_vgg.features[:4].eval())
+        blocks.append(_vgg.features[4:9].eval())
+        blocks.append(_vgg.features[9:16].eval())
+        blocks.append(_vgg.features[16:23].eval())
         for bl in blocks:
             for p in bl:
                 p.requires_grad = False

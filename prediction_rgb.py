@@ -1,5 +1,6 @@
 import numpy as np
 import os
+import random
 import time
 import torch
 from PIL import Image
@@ -10,7 +11,16 @@ from utils.misc import check_mkdir
 from model.miccai_msnet import MSNet
 import ttach as tta
 
-torch.manual_seed(2018)
+# ========== Set random seeds for reproducibility ==========
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+torch.cuda.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
+
 torch.cuda.set_device(0)
 
 ckpt_path = './saved_model'
