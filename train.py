@@ -45,6 +45,14 @@ parser.add_argument("--val_mask_path", type=str,
 parser.add_argument("--pretrained_path", type=str,
                     default="/data/home/tg100043/baseline/MSNet-M2SNet/quanzhong/res2net50_v1b_26w_4s-3cf99910.pth",
                     help="pretrained res2net weights path")
+parser.add_argument("--test_image_path", type=str,
+                    default="/data/home/tg100043/baseline/MSNet-M2SNet/data/test/image",
+                    help="test image path (None to skip test evaluation)")
+parser.add_argument("--test_mask_path", type=str,
+                    default="/data/home/tg100043/baseline/MSNet-M2SNet/data/test/mask",
+                    help="test mask path")
+parser.add_argument("--save_test_preds", action="store_true", default=False,
+                    help="save individual test prediction masks")
 args = parser.parse_args()
 
 
@@ -150,6 +158,118 @@ def validate(net, val_loader, use_fp16):
     mean_iou = np.mean(iou_scores) if iou_scores else 0.0
     mean_dice = np.mean(dice_scores) if dice_scores else 0.0
     return mean_iou, mean_dice, total_tp, total_fp, total_fn
+
+
+# ===================== 测试评估函数 =====================
+def test_and_evaluate(net, test_image_path, test_mask_path, output_dir, use_fp16, save_preds=False):
+    """Test set evaluation: inference + metrics (IoU, Dice, Precision, Recall)"""
+    import cv2 as _cv2
+    pred_dir = os.path.join(output_dir, 'test_predictions')
+    if save_preds:
+        os.makedirs(pred_dir, exist_ok=True)
+
+    test_images = sorted([
+        f for f in os.listdir(test_mask_path) if f.endswith('.png')
+    ])
+    if not test_images:
+        print("[Test] No test images found, skipping test evaluation.")
+        return None
+
+    mean = np.array([[[124.55, 118.90, 102.94]]], dtype=np.float32)
+    std  = np.array([[[ 56.77,  55.97,  57.50]]], dtype=np.float32)
+
+    net.eval()
+    total_tp, total_fp, total_fn, total_tn = 0, 0, 0, 0
+    per_sample_iou = []
+    per_sample_dice = []
+
+    print(f"[Test] Evaluating on {len(test_images)} test images...")
+    for idx, fname in enumerate(test_images):
+        name = os.path.splitext(fname)[0]
+        # Load & preprocess image
+        img = _cv2.imread(os.path.join(test_image_path, fname))[:,:,::-1].astype(np.float32)
+        msk = _cv2.imread(os.path.join(test_mask_path, fname), 0).astype(np.float32)
+        img = ((img - mean) / std).astype(np.float32)
+        msk = (msk / 255.0).astype(np.float32)
+        # Resize to model input size
+        H, W = msk.shape
+        img = _cv2.resize(img, dsize=(352, 352), interpolation=_cv2.INTER_LINEAR)
+        msk_resized = _cv2.resize(msk, dsize=(352, 352), interpolation=_cv2.INTER_LINEAR)
+
+        img_t = torch.from_numpy(img).permute(2, 0, 1).float().unsqueeze(0).cuda()
+        with torch.no_grad():
+            with amp.autocast(enabled=use_fp16):
+                out = net(img_t)
+        pred = torch.sigmoid(out).squeeze().cpu().numpy()
+        # Resize back to original size
+        pred = _cv2.resize(pred, dsize=(W, H), interpolation=_cv2.INTER_LINEAR)
+        pred_bin = (pred > 0.5).astype(np.float32)
+        msk_bin = (msk > 0.5).astype(np.float32)
+
+        # Per-sample metrics
+        smooth = 1e-5
+        inter = (pred_bin * msk_bin).sum()
+        union = pred_bin.sum() + msk_bin.sum() - inter
+        iou = (inter + smooth) / (union + smooth)
+        dice = (2. * inter + smooth) / (pred_bin.sum() + msk_bin.sum() + smooth)
+        per_sample_iou.append(float(iou))
+        per_sample_dice.append(float(dice))
+
+        # Accumulate confusion matrix
+        total_tp += int(inter)
+        total_fp += int(pred_bin.sum() - inter)
+        total_fn += int(msk_bin.sum() - inter)
+
+        # Save prediction
+        if save_preds:
+            _cv2.imwrite(os.path.join(pred_dir, fname), (pred_bin * 255).astype(np.uint8))
+
+        if (idx + 1) % 50 == 0:
+            print(f"  [Test] {idx+1}/{len(test_images)} | IoU={iou:.4f} Dice={dice:.4f}")
+
+    # ---- Global metrics (accumulated TP/FP/FN) ----
+    smooth = 1e-5
+    global_iou = (total_tp + smooth) / (total_tp + total_fp + total_fn + smooth)
+    global_dice = (2. * total_tp + smooth) / (2. * total_tp + total_fp + total_fn + smooth)
+    global_precision = (total_tp + smooth) / (total_tp + total_fp + smooth)
+    global_recall = (total_tp + smooth) / (total_tp + total_fn + smooth)
+
+    # ---- Per-sample average metrics ----
+    avg_iou = np.mean(per_sample_iou)
+    avg_dice = np.mean(per_sample_dice)
+
+    test_results = {
+        "test_samples": len(test_images),
+        "global_IoU": round(float(global_iou), 6),
+        "global_Dice": round(float(global_dice), 6),
+        "global_Precision": round(float(global_precision), 6),
+        "global_Recall": round(float(global_recall), 6),
+        "per_sample_avg_IoU": round(float(avg_iou), 6),
+        "per_sample_avg_Dice": round(float(avg_dice), 6),
+        "TP": int(total_tp),
+        "FP": int(total_fp),
+        "FN": int(total_fn),
+    }
+    with open(os.path.join(output_dir, 'test_metrics.json'), 'w') as f:
+        json.dump(test_results, f, indent=2)
+
+    print("=" * 60)
+    print("[Test Results]")
+    print(f"  Samples:         {len(test_images)}")
+    print(f"  Global IoU:      {global_iou:.6f}")
+    print(f"  Global Dice:     {global_dice:.6f}")
+    print(f"  Global Precision:{global_precision:.6f}")
+    print(f"  Global Recall:   {global_recall:.6f}")
+    print(f"  Per-sample avg IoU:  {avg_iou:.6f}")
+    print(f"  Per-sample avg Dice: {avg_dice:.6f}")
+    print(f"  TP={total_tp}  FP={total_fp}  FN={total_fn}")
+    print(f"  Results saved to: {os.path.join(output_dir, 'test_metrics.json')}")
+    if save_preds:
+        print(f"  Predictions saved to: {pred_dir}")
+    print("=" * 60)
+
+    net.train()
+    return test_results
 
 
 # ===================== 主训练函数 =====================
@@ -326,6 +446,20 @@ def main():
     print('Training finished. Best Disease IoU: %.4f at epoch %d' % (best_iou, best_epoch))
     print('Best checkpoint: %s' % os.path.join(args.output_dir, 'best_model.pth'))
     print("=" * 60)
+
+    # ---- 测试集评估 (加载最佳模型) ----
+    if args.test_image_path and args.test_mask_path:
+        best_ckpt = os.path.join(args.output_dir, 'best_model.pth')
+        if os.path.exists(best_ckpt):
+            print("\n>>> Loading best model for test evaluation: %s" % best_ckpt)
+            net.load_state_dict(torch.load(best_ckpt, map_location='cuda'))
+            test_and_evaluate(net, args.test_image_path, args.test_mask_path,
+                            args.output_dir, use_fp16, args.save_test_preds)
+        else:
+            print("\n[WARN] No best_model.pth found, skipping test evaluation.")
+            print("       Using final model state instead for test evaluation.")
+            test_and_evaluate(net, args.test_image_path, args.test_mask_path,
+                            args.output_dir, use_fp16, args.save_test_preds)
 
 
 if __name__ == '__main__':
