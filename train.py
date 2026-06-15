@@ -15,7 +15,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
-from torch.cuda import amp
+from torch.amp import GradScaler, autocast
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
 from utils import dataset_medical
@@ -140,7 +140,7 @@ def validate(net, val_loader, use_fp16):
     with torch.no_grad():
         for image, mask in val_loader:
             image, mask = image.cuda().float(), mask.cuda().float()
-            with amp.autocast(enabled=use_fp16):
+            with autocast(enabled=use_fp16):
                 output = net(image)
             pred = torch.sigmoid(output)
             if pred.shape[2:] != mask.shape[2:]:
@@ -198,7 +198,7 @@ def test_and_evaluate(net, test_image_path, test_mask_path, output_dir, use_fp16
 
         img_t = torch.from_numpy(img).permute(2, 0, 1).float().unsqueeze(0).cuda()
         with torch.no_grad():
-            with amp.autocast(enabled=use_fp16):
+            with autocast(enabled=use_fp16):
                 out = net(img_t)
         pred = torch.sigmoid(out).squeeze().cpu().numpy()
         # Resize back to original size
@@ -291,7 +291,7 @@ def main():
     print("=" * 60)
 
     use_fp16 = True
-    scaler = amp.GradScaler('cuda', enabled=use_fp16)
+    scaler = GradScaler('cuda', enabled=use_fp16)
 
     # ---- 数据集 ----
     cfg = dataset_medical.Config(
@@ -356,7 +356,7 @@ def main():
         epoch_steps = 0
         for step, (image, mask) in enumerate(loader):
             image, mask = image.cuda().float(), mask.cuda().float()
-            with amp.autocast(enabled=use_fp16):
+            with autocast(enabled=use_fp16):
                 output = net(image)
                 loss2u = net1(torch.sigmoid(output), mask)
                 loss1u = structure_loss(output, mask)
